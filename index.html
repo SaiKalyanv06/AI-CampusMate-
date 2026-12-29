@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="indigo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI CampusMate · Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://js.puter.com/v2/"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <!-- AMBIENT MESH BACKDROP -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="grid-sheen"></div>
+  </div>
+
+  <!-- FLOATING DYNAMIC ISLAND HUD -->
+  <div id="dynamic-island" class="dynamic-island hidden" role="status" aria-live="polite">
+    <div class="island-inner">
+      <div class="island-left">
+        <span id="island-dot" class="island-dot"></span>
+        <div id="island-bars" class="island-bars hidden" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <span id="island-text" class="island-text">Ready</span>
+      </div>
+      <div class="island-right">
+        <button id="btn-pomo-toggle" type="button" class="island-pill-btn" title="Focus Timer">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span id="pomo-display">25:00</span>
+        </button>
+        <button id="btn-open-cmd" type="button" class="island-kbd" title="Command Palette">Ctrl K</button>
+        <span id="island-clock" class="island-clock">00:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE (CTRL + K) -->
+  <div id="cmd-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="cmd-box animate-pop">
+      <div class="cmd-input-row">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-input" type="text" placeholder="Jump to a tool, switch theme, or run an action..." autocomplete="off" />
+        <kbd class="kbd-hint">ESC</kbd>
+      </div>
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- WELCOME / AUTH SCREEN -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card glass-card animate-pop">
+      <div class="auth-brand">
+        <div class="brand-gem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AI CampusMate</div>
+          <div class="brand-sub">Next-Gen Diagram &amp; Study Studio</div>
+        </div>
+      </div>
+
+      <h1 id="auth-greeting" class="auth-heading">Welcome.</h1>
+      <p class="auth-copy">
+        Spatial X-Ray diagram auditing, Sketch-to-Code compilation, live Oral Viva simulation, and intelligent study workflows.
+      </p>
+
+      <div class="field-group mb-16">
+        <label class="field-label" for="auth-name-input">Your Name</label>
+        <input id="auth-name-input" type="text" class="text-input" placeholder="How should we greet you?" maxlength="32" autocomplete="name" />
+      </div>
+
+      <div class="auth-actions">
+        <button id="btn-login" type="button" class="btn btn-primary btn-lg btn-block">
+          <span>Sign In</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+        <button id="btn-guest" type="button" class="btn btn-glass btn-lg btn-block">
+          Continue as Guest
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERSONALIZE STUDIO MODAL -->
+  <div id="profile-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-card animate-pop">
+      <div class="modal-head">
+        <h2 class="modal-title">Personalize Studio</h2>
+        <button id="btn-close-profile" type="button" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="custom-name-input">Display Name</label>
+        <input id="custom-name-input" type="text" class="text-input" placeholder="Your name for daily greetings" maxlength="32" />
+      </div>
+
+      <div class="field-group mt-16">
+        <label class="field-label" for="custom-motto-input">Personal Focus Tagline</label>
+        <input id="custom-motto-input" type="text" class="text-input" placeholder="Optional personal goal or quote..." maxlength="90" />
+      </div>
+
+      <div class="field-group mt-16">
+        <label class="field-label">Appearance</label>
+        <div class="pill-group" id="modal-theme-pills">
+          <button type="button" class="pill" data-theme-choice="dark">Obsidian Dark</button>
+          <button type="button" class="pill" data-theme-choice="light">Porcelain Light</button>
+        </div>
+      </div>
+
+      <div class="field-group mt-16">
+        <label class="field-label">Accent Aura</label>
+        <div class="swatch-row" id="accent-swatches">
+          <button type="button" class="swatch active" data-accent="indigo" style="--sw:#6366f1" title="Indigo"></button>
+          <button type="button" class="swatch" data-accent="cyan" style="--sw:#06b6d4" title="Cyber Cyan"></button>
+          <button type="button" class="swatch" data-accent="emerald" style="--sw:#10b981" title="Emerald"></button>
+          <button type="button" class="swatch" data-accent="rose" style="--sw:#f43f5e" title="Neon Rose"></button>
+          <button type="button" class="swatch" data-accent="amber" style="--sw:#f59e0b" title="Solar Amber"></button>
+        </div>
+      </div>
+
+      <button id="btn-save-profile" type="button" class="btn btn-primary btn-block mt-20">Save Studio Preferences</button>
+    </div>
+  </div>
+
+  <!-- CAMERA MODAL -->
+  <div id="camera-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg glass-card animate-pop">
+      <div class="modal-head">
+        <h2 class="modal-title">Live Diagram Camera</h2>
+        <button id="btn-close-camera" type="button" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="camera-stage"><video id="camera-video" autoplay playsinline muted></video></div>
+      <button id="btn-snap-photo" type="button" class="btn btn-primary btn-block mt-16">Capture Sketch</button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="mobile-header">
+      <button id="btn-menu" type="button" class="icon-btn" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="mobile-title">AI CampusMate</div>
+      <button id="btn-personalize-mobile" type="button" class="icon-btn" aria-label="Personalize">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </header>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <div class="brand-gem sm" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div class="brand-meta">
+            <div class="brand-title">AI CampusMate</div>
+            <div class="brand-sub">Studio</div>
+          </div>
+          <button id="btn-theme" type="button" class="icon-btn theme-btn" title="Switch Theme" aria-label="Switch Theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+
+        <nav class="nav-list" aria-label="Main navigation">
+          <button type="button" class="nav-item active" data-tab="home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Studio Home</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="audit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span>X-Ray Diagram Lab</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="aichat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>AI Assistant</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="viva">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <span>Live Viva Examiner</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="pdfchat">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>PDF Q&amp;A</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="packs">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>Study Packs</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="planner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span>Practice Planner</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-doc-card">
+          <div class="doc-card-head">
+            <span class="doc-card-label">Reference PDF</span>
+            <button id="btn-sidebar-pdf" class="link-btn" type="button">Upload</button>
+          </div>
+          <div id="sidebar-pdf-name" class="doc-card-name">No PDF attached</div>
+          <div id="sidebar-pdf-meta" class="doc-card-meta">Optional notes or syllabus</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="account-box">
+          <button id="btn-open-profile" type="button" class="account-left-btn" title="Personalize Studio">
+            <div id="user-avatar" class="avatar">G</div>
+            <div class="account-meta">
+              <div id="user-name" class="account-name">Guest</div>
+              <div class="account-status">
+                <span id="user-dot" class="status-dot"></span>
+                <span id="user-sub">Guest</span>
+              </div>
+            </div>
+          </button>
+          <button id="btn-auth-toggle" class="btn btn-glass btn-xs" type="button">Sign In</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <input id="global-pdf-input" type="file" accept=".pdf" hidden />
+
+      <!-- TAB 00: BENTO STUDIO HOME -->
+      <section id="view-home" class="tab-view active">
+        <div class="hero-card glass-card animate-up">
+          <div class="hero-top">
+            <span id="live-date-pill" class="chip-pill">Today</span>
+            <button id="btn-hero-personalize" type="button" class="btn btn-glass btn-xs">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              <span>Personalize</span>
+            </button>
+          </div>
+          <h1 id="hero-wish" class="hero-title">Good evening!</h1>
+          <p id="hero-motto" class="hero-sub">Draw or scan a diagram, compile sketches into executable code, or enter the live Oral Viva room.</p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary" data-jump="audit">Launch X-Ray Diagram Lab</button>
+            <button type="button" class="btn btn-glass" data-jump="viva">Enter Oral Viva Examiner</button>
+            <button type="button" class="btn btn-glass" data-jump="aichat">Open AI Assistant</button>
+          </div>
+        </div>
+
+        <div class="bento-stats mt-20">
+          <div class="stat-tile glass-card animate-up" style="--d:0.04s">
+            <span class="stat-k">Saved Packs</span>
+            <span id="stat-packs" class="stat-v">0</span>
+          </div>
+          <div class="stat-tile glass-card animate-up" style="--d:0.08s">
+            <span class="stat-k">Avg Readiness</span>
+            <span id="stat-score" class="stat-v">&mdash;</span>
+          </div>
+          <div class="stat-tile glass-card animate-up" style="--d:0.12s">
+            <span class="stat-k">Reference PDF</span>
+            <span id="stat-pdf" class="stat-v stat-text">None</span>
+          </div>
+          <div class="stat-tile glass-card animate-up" style="--d:0.16s">
+            <span class="stat-k">Viva Sessions</span>
+            <span id="stat-viva" class="stat-v">0</span>
+          </div>
+        </div>
+
+        <div class="bento-grid mt-20">
+          <button type="button" class="bento-card glass-card span-2 animate-up" style="--d:0.06s" data-jump="audit">
+            <div class="bento-badge">Signature Engine</div>
+            <div class="bento-title">X-Ray Spatial Pinning &amp; Sketch-to-Code</div>
+            <div class="bento-desc">Upload, capture, or draw live on the built-in SketchPad. AI pins glowing error markers directly on your sketch, compares Before vs After with a draggable slider, and compiles your diagram into runnable Python, SQL, C, or JS with step-by-step dry-run simulation.</div>
+          </button>
+
+          <button type="button" class="bento-card glass-card animate-up" style="--d:0.12s" data-jump="viva">
+            <div class="bento-badge">Live Audio</div>
+            <div class="bento-title">Voice Oral Viva Examiner</div>
+            <div class="bento-desc">Face an interactive voice-reactive examiner that cross-questions your answers, scores you out of 10, or generates timed MCQ drills.</div>
+          </button>
+
+          <button type="button" class="bento-card glass-card animate-up" style="--d:0.16s" data-jump="aichat">
+            <div class="bento-badge">Multimodal</div>
+            <div class="bento-title">AI Assistant</div>
+            <div class="bento-desc">Stream answers in real time with voice dictation, image uploads, code formatting, and bilingual support.</div>
+          </button>
+
+          <button type="button" class="bento-card glass-card animate-up" style="--d:0.2s" data-jump="pdfchat">
+            <div class="bento-badge">Citations</div>
+            <div class="bento-title">PDF Q&amp;A</div>
+            <div class="bento-desc">Upload any study document and get answers anchored strictly to exact page numbers.</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 01: X-RAY DIAGRAM LAB -->
+      <section id="view-audit" class="tab-view">
+        <div id="audit-input-view">
+          <div class="section-header">
+            <div>
+              <h1 class="page-title">X-Ray Diagram Lab</h1>
+              <p class="page-subtitle">Upload a photo, snap via camera, or draw live on canvas to get spatial X-Ray error pins, digital redraws, and executable code.</p>
+            </div>
+          </div>
+
+          <div class="audit-grid">
+            <div class="glass-card">
+              <div class="mode-switch-row">
+                <div class="segmented" id="input-source-tabs">
+                  <button type="button" class="seg-btn active" data-src="upload">Upload / Camera</button>
+                  <button type="button" class="seg-btn" data-src="draw">Live SketchPad</button>
+                </div>
+              </div>
+
+              <!-- UPLOAD / CAMERA PANEL -->
+              <div id="panel-src-upload" class="mt-16">
+                <div id="photo-dropzone" class="dropzone">
+                  <input id="photo-input" type="file" accept="image/*" hidden />
+                  <div id="dropzone-empty" class="dropzone-empty">
+                    <div class="upload-orb">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    </div>
+                    <div class="drop-title">Drop your diagram sketch here</div>
+                    <div class="drop-sub">PNG, JPG, WebP or capture directly from camera</div>
+                    <div class="drop-btns mt-12">
+                      <button id="btn-choose-photo" type="button" class="btn btn-glass btn-sm">Browse Files</button>
+                      <button id="btn-open-camera" type="button" class="btn btn-glass btn-sm">Use Camera</button>
+                    </div>
+                  </div>
+                  <div id="dropzone-preview" class="dropzone-preview hidden">
+                    <img id="input-preview-img" alt="Diagram preview" />
+                    <div class="preview-footer">
+                      <span id="preview-file-name" class="file-label">sketch.png</span>
+                      <button id="btn-clear-photo" type="button" class="btn btn-ghost btn-xs">Remove</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LIVE INTERACTIVE SKETCHPAD -->
+              <div id="panel-src-draw" class="mt-16 hidden">
+                <div class="pad-toolbar">
+                  <div class="pad-tools" id="pad-tools">
+                    <button type="button" class="pad-btn active" data-tool="pen">Pen</button>
+                    <button type="button" class="pad-btn" data-tool="line">Arrow</button>
+                    <button type="button" class="pad-btn" data-tool="rect">Box</button>
+                    <button type="button" class="pad-btn" data-tool="circle">Circle</button>
+                    <button type="button" class="pad-btn" data-tool="eraser">Eraser</button>
+                  </div>
+                  <div class="pad-actions">
+                    <button id="btn-pad-undo" type="button" class="pad-btn">Undo</button>
+                    <button id="btn-pad-clear" type="button" class="pad-btn">Clear</button>
+                  </div>
+                </div>
+                <div class="pad-canvas-wrap">
+                  <canvas id="sketch-canvas" width="680" height="360"></canvas>
+                </div>
+                <div class="pad-foot">
+                  <span class="muted-xs">Draw directly with mouse or touch, then click Run X-Ray Audit.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card flex-col">
+              <div>
+                <div class="field-group">
+                  <label class="field-label">Diagram Category</label>
+                  <div id="dtype-pills" class="pill-group">
+                    <button type="button" class="pill active" data-type="Auto-Detect">Auto-Detect</button>
+                    <button type="button" class="pill" data-type="Flowchart">Flowchart</button>
+                    <button type="button" class="pill" data-type="ER Diagram">ER Diagram</button>
+                    <button type="button" class="pill" data-type="UML">UML</button>
+                    <button type="button" class="pill" data-type="Automata / State Machine">State Machine</button>
+                    <button type="button" class="pill" data-type="Architecture / Circuit">Other</button>
+                  </div>
+                </div>
+
+                <div class="field-group mt-20">
+                  <label class="field-label">Reference PDF (Optional)</label>
+                  <div class="inline-box">
+                    <div class="min-w-0">
+                      <div id="audit-pdf-name" class="inline-box-title">No PDF attached</div>
+                      <div id="audit-pdf-meta" class="inline-box-sub">Attach syllabus or rules for page citations</div>
+                    </div>
+                    <div class="inline-actions">
+                      <button id="btn-upload-pdf-audit" type="button" class="btn btn-glass btn-xs">Upload</button>
+                      <button id="btn-remove-pdf" type="button" class="btn btn-ghost btn-xs hidden">Clear</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group mt-20">
+                  <label class="field-label">Language</label>
+                  <div id="lang-pills" class="pill-group">
+                    <button type="button" class="pill active" data-lang="English">English</button>
+                    <button type="button" class="pill" data-lang="Telugu">తెలుగు</button>
+                  </div>
+                </div>
+
+                <div class="field-group mt-20">
+                  <label class="field-label" for="audit-notes">Custom Focus (Optional)</label>
+                  <textarea id="audit-notes" class="input-area" rows="2" placeholder="Ask to verify a specific constraint or edge case..."></textarea>
+                </div>
+              </div>
+
+              <div class="mt-auto pt-20">
+                <button id="btn-run-audit" type="button" class="btn btn-primary btn-lg btn-block">
+                  <span>Run X-Ray Audit</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- X-RAY AUDIT RESULTS VIEW -->
+        <div id="audit-results-view" class="hidden">
+          <div class="section-header">
+            <div>
+              <h1 id="res-heading" class="page-title">X-Ray Audit Report</h1>
+              <p id="res-subtitle" class="page-subtitle"></p>
+            </div>
+            <div class="header-actions">
+              <button id="btn-new-audit" type="button" class="btn btn-glass btn-sm">New Audit</button>
+              <button id="btn-print-report" type="button" class="btn btn-glass btn-sm">Print / PDF</button>
+              <button id="btn-save-pack" type="button" class="btn btn-primary btn-sm">Save Study Pack</button>
+            </div>
+          </div>
+
+          <!-- SCORE + VIEW MODE BAR -->
+          <div class="score-banner glass-card mb-20">
+            <div class="score-ring-wrap">
+              <svg class="score-ring" viewBox="0 0 100 100">
+                <circle class="ring-track" cx="50" cy="50" r="42" />
+                <circle id="score-ring-fill" class="ring-fill" cx="50" cy="50" r="42" />
+              </svg>
+              <div id="score-ring-text" class="score-ring-text">0%</div>
+            </div>
+            <div class="score-meta">
+              <div class="field-label m-0">Submission Readiness</div>
+              <div id="score-verdict" class="score-verdict">Analyzing...</div>
+              <p id="score-summary-short" class="page-subtitle m-0"></p>
+            </div>
+            <div class="segmented" id="xray-view-modes">
+              <button type="button" class="seg-btn active" data-vmode="xray">X-Ray Pins</button>
+              <button type="button" class="seg-btn" data-vmode="compare">Before / After</button>
+              <button type="button" class="seg-btn" data-vmode="redraw">Digital Redraw</button>
+            </div>
+          </div>
+
+          <div class="results-grid">
+            <!-- LEFT: X-RAY SPATIAL STAGE + SKETCH-TO-CODE COMPILER -->
+            <div class="results-col">
+              <div class="glass-card">
+                <!-- MODE A: X-RAY PINS -->
+                <div id="stage-xray">
+                  <div class="stage-head">
+                    <span class="field-label m-0">Spatial X-Ray Overlay</span>
+                    <label class="toggle-chip">
+                      <input id="toggle-pins" type="checkbox" checked />
+                      <span>Show Pins</span>
+                    </label>
+                  </div>
+                  <div class="xray-canvas-wrap">
+                    <div id="xray-stage" class="xray-stage">
+                      <img id="res-img" alt="Audited diagram" />
+                      <div id="xray-pins-layer" class="xray-pins-layer"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- MODE B: BEFORE / AFTER DRAGGABLE SPLIT -->
+                <div id="stage-compare" class="hidden">
+                  <div class="stage-head">
+                    <span class="field-label m-0">Before (Sketch) vs After (Fixed Digital)</span>
+                    <span class="muted-xs">Drag slider</span>
+                  </div>
+                  <div class="compare-stage">
+                    <div class="compare-layer compare-after" id="compare-mermaid-slot"></div>
+                    <div class="compare-layer compare-before" id="compare-before-clip">
+                      <img id="compare-sketch-img" alt="Original sketch" />
+                    </div>
+                    <div id="compare-divider" class="compare-divider"></div>
+                    <input id="compare-slider" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare slider" />
+                  </div>
+                </div>
+
+                <!-- MODE C: PURE DIGITAL REDRAW -->
+                <div id="stage-redraw" class="hidden">
+                  <div class="stage-head">
+                    <span class="field-label m-0">Auto-Fixed Vector Diagram</span>
+                    <div class="inline-actions">
+                      <button id="btn-copy-mermaid" type="button" class="btn btn-ghost btn-xs">Copy Code</button>
+                      <button id="btn-dl-svg" type="button" class="btn btn-glass btn-xs">Download SVG</button>
+                    </div>
+                  </div>
+                  <div id="mermaid-preview" class="mermaid-stage"></div>
+                </div>
+
+                <div class="mt-16">
+                  <div class="field-label">Detected Components</div>
+                  <div id="res-elements" class="tag-list"></div>
+                </div>
+              </div>
+
+              <!-- MIRACLE ENGINE: SKETCH-TO-CODE COMPILER & LIVE DRY-RUN SIMULATOR -->
+              <div class="glass-card compiler-card">
+                <div class="stage-head">
+                  <div>
+                    <span class="bento-badge">Miracle Compiler</span>
+                    <div class="compiler-title">Sketch-to-Code &amp; Dry-Run Simulator</div>
+                  </div>
+                  <div class="inline-actions">
+                    <select id="compile-lang" class="select-sm" aria-label="Target language">
+                      <option value="Python">Python</option>
+                      <option value="SQL">SQL Schema</option>
+                      <option value="C">C</option>
+                      <option value="JavaScript">JavaScript</option>
+                    </select>
+                    <button id="btn-compile-sketch" type="button" class="btn btn-primary btn-sm">Compile</button>
+                  </div>
+                </div>
+
+                <div id="compiler-output-wrap" class="hidden mt-16">
+                  <div class="code-head">
+                    <span id="compiled-lang-label" class="muted-xs">Generated Code</span>
+                    <button id="btn-copy-code" type="button" class="btn btn-ghost btn-xs">Copy Code</button>
+                  </div>
+                  <pre id="compiled-code-pre" class="code-pre"></pre>
+
+                  <div class="dryrun-bar mt-16">
+                    <input id="dryrun-input" type="text" class="text-input" placeholder="Test input to simulate step-by-step (e.g. input values or string)..." />
+                    <button id="btn-run-dryrun" type="button" class="btn btn-glass btn-sm">Simulate</button>
+                  </div>
+                  <div id="dryrun-trace" class="dryrun-trace hidden mt-12"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: INTERACTIVE FIX CARDS + AUDIO BRIEF -->
+            <div class="results-col">
+              <div id="res-errors-list" class="fixes-stack"></div>
+
+              <div class="glass-card audio-box">
+                <div class="stage-head">
+                  <span class="field-label m-0">Audio Brief</span>
+                  <div class="mini-pills">
+                    <button type="button" class="mini-pill active" data-audio-lang="English">English</button>
+                    <button type="button" class="mini-pill" data-audio-lang="Telugu">తెలుగు</button>
+                  </div>
+                </div>
+                <p id="res-summary" class="summary-copy"></p>
+                <div class="audio-actions">
+                  <button id="btn-read-aloud" type="button" class="btn btn-glass btn-sm">Read Aloud</button>
+                  <button id="btn-stop-audio" type="button" class="btn btn-ghost btn-sm hidden">Stop</button>
+                  <span id="audio-status" class="muted-xs"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 02: AI ASSISTANT -->
+      <section id="view-aichat" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">AI Assistant</h1>
+            <p class="page-subtitle">Real-time streaming chat with voice dictation, image vision, and bilingual fluency.</p>
+          </div>
+          <div class="header-actions">
+            <select id="ai-chat-lang" class="select-sm" aria-label="Language">
+              <option value="Auto">Auto Language</option>
+              <option value="English">English</option>
+              <option value="Telugu">తెలుగు</option>
+            </select>
+            <button id="btn-clear-aichat" type="button" class="btn btn-glass btn-sm">New Chat</button>
+          </div>
+        </div>
+
+        <div class="glass-card chat-shell">
+          <div id="aichat-messages" class="chat-scroll"></div>
+
+          <div id="aichat-attach-bar" class="attach-preview hidden">
+            <img id="aichat-attach-img" alt="Attachment" />
+            <span id="aichat-attach-name" class="file-label"></span>
+            <button id="btn-aichat-remove-img" type="button" class="btn btn-ghost btn-xs">Remove</button>
+          </div>
+
+          <form id="aichat-form" class="chat-composer">
+            <input id="aichat-file" type="file" accept="image/*" hidden />
+            <button id="btn-aichat-attach" type="button" class="icon-btn" title="Attach image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button id="btn-aichat-mic" type="button" class="icon-btn" title="Voice input">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
+            <textarea id="aichat-input" rows="1" placeholder="Ask anything... (Enter to send, Shift+Enter for new line)"></textarea>
+            <button id="btn-aichat-send" type="submit" class="btn btn-primary btn-send" aria-label="Send">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 03: LIVE ORAL VIVA EXAMINER & QUIZ STUDIO -->
+      <section id="view-viva" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">Live Viva Examiner</h1>
+            <p class="page-subtitle">Practice with a live voice-reactive Socratic Examiner or generate rapid MCQ drills.</p>
+          </div>
+          <div class="segmented" id="viva-mode-switch">
+            <button type="button" class="seg-btn active" data-vmode="oral">Oral Examiner</button>
+            <button type="button" class="seg-btn" data-vmode="mcq">MCQ Drill</button>
+          </div>
+        </div>
+
+        <div class="glass-card mb-20">
+          <div class="viva-bar">
+            <input id="viva-topic-input" type="text" class="text-input" placeholder="Enter any topic (or leave blank to examine your latest diagram audit / PDF)..." />
+            <select id="viva-lang" class="select-sm" aria-label="Language">
+              <option value="English">English</option>
+              <option value="Telugu">తెలుగు</option>
+            </select>
+            <button id="btn-start-viva" type="button" class="btn btn-primary">Start Session</button>
+          </div>
+        </div>
+
+        <!-- ORAL VIVA PANEL -->
+        <div id="viva-oral-panel">
+          <div class="glass-card oral-stage">
+            <div class="orb-arena">
+              <button id="viva-orb" type="button" class="voice-orb" title="Tap to speak your answer">
+                <div class="orb-ring r1"></div>
+                <div class="orb-ring r2"></div>
+                <div class="orb-core">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </div>
+              </button>
+              <div id="oral-status" class="oral-status">Start a session to face the External Examiner</div>
+            </div>
+
+            <div id="oral-qa-box" class="oral-qa hidden">
+              <div class="oral-q-card">
+                <div class="stage-head">
+                  <span id="oral-round-badge" class="badge badge-neutral">Question 1</span>
+                  <label class="toggle-chip">
+                    <input id="toggle-oral-voice" type="checkbox" checked />
+                    <span>Speak Questions</span>
+                  </label>
+                </div>
+                <h3 id="oral-question-text" class="oral-question"></h3>
+              </div>
+
+              <div id="oral-feedback-card" class="oral-feedback hidden">
+                <div class="stage-head">
+                  <span class="field-label m-0">Examiner Evaluation</span>
+                  <span id="oral-score-pill" class="badge badge-ok">0 / 10</span>
+                </div>
+                <p id="oral-feedback-text" class="m-0"></p>
+              </div>
+
+              <form id="oral-answer-form" class="oral-composer">
+                <textarea id="oral-answer-input" rows="2" class="input-area" placeholder="Tap the glowing orb to speak your answer, or type it here..."></textarea>
+                <div class="oral-btns">
+                  <button id="btn-oral-submit" type="submit" class="btn btn-primary">Submit Answer</button>
+                  <button id="btn-oral-next" type="button" class="btn btn-glass hidden">Next Cross-Question &rarr;</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- MCQ PANEL -->
+        <div id="viva-mcq-panel" class="hidden">
+          <div id="viva-stage"></div>
+        </div>
+      </section>
+
+      <!-- TAB 04: PDF Q&A -->
+      <section id="view-pdfchat" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">PDF Q&amp;A</h1>
+            <p class="page-subtitle">Ask questions strictly grounded in your uploaded PDF with exact page citations.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-upload-pdf-chat" type="button" class="btn btn-glass btn-sm">Upload PDF</button>
+            <button id="btn-clear-pdfchat" type="button" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="pdfchat-layout">
+          <div class="glass-card chat-shell">
+            <div id="pdfchat-messages" class="chat-scroll"></div>
+            <form id="pdfchat-form" class="chat-composer">
+              <input id="pdfchat-input" type="text" class="composer-input" placeholder="Ask a question about your uploaded PDF..." autocomplete="off" />
+              <button id="btn-pdfchat-send" type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+
+          <div class="glass-card">
+            <div class="field-label">Active Document</div>
+            <div id="pdfchat-doc-name" class="inline-box-title">No PDF uploaded</div>
+            <div id="pdfchat-doc-meta" class="inline-box-sub mt-4">Upload a PDF document to begin.</div>
+
+            <div class="field-label mt-20">Context Depth: <strong id="pdf-k-val">3</strong> sections</div>
+            <input id="pdf-k-slider" class="range-input" type="range" min="2" max="6" step="1" value="3" />
+            <div class="range-scale"><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 05: STUDY PACKS -->
+      <section id="view-packs" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">Study Packs</h1>
+            <p class="page-subtitle">Your saved X-Ray diagram audits, compiled scripts, and imported packs.</p>
+          </div>
+          <div class="header-actions">
+            <input id="pack-search" type="search" class="select-sm" placeholder="Search packs..." />
+            <button id="btn-cloud-backup" type="button" class="btn btn-glass btn-sm">Cloud Sync</button>
+            <button id="btn-cloud-restore" type="button" class="btn btn-glass btn-sm">Restore</button>
+            <input id="import-pack-input" type="file" accept=".json" hidden />
+            <button id="btn-import-pack" type="button" class="btn btn-primary btn-sm">Import .json</button>
+          </div>
+        </div>
+        <div id="packs-grid" class="packs-grid"></div>
+      </section>
+
+      <!-- TAB 06: PRACTICE PLANNER -->
+      <section id="view-planner" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="page-title">Practice Planner</h1>
+            <p class="page-subtitle">Turn weak concepts into a focused Monday–Friday revision roadmap.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-pull-weak" type="button" class="btn btn-glass btn-sm">Import from Packs</button>
+            <button id="btn-rebuild-plan" type="button" class="btn btn-primary">Generate Plan</button>
+          </div>
+        </div>
+
+        <div class="glass-card mb-20">
+          <label class="field-label" for="planner-topics">Topics to Master</label>
+          <textarea id="planner-topics" class="input-area" rows="2" placeholder="Enter comma-separated topics to schedule across the week..."></textarea>
+        </div>
+
+        <div id="week-board" class="week-board">
+          <div class="day-col glass-card" data-day="Mon"><div class="day-head">MON</div><div class="day-list"></div></div>
+          <div class="day-col glass-card" data-day="Tue"><div class="day-head">TUE</div><div class="day-list"></div></div>
+          <div class="day-col glass-card" data-day="Wed"><div class="day-head">WED</div><div class="day-list"></div></div>
+          <div class="day-col glass-card" data-day="Thu"><div class="day-head">THU</div><div class="day-list"></div></div>
+          <div class="day-col glass-card" data-day="Fri"><div class="day-head">FRI</div><div class="day-list"></div></div>
+        </div>
+
+        <div id="planner-log-wrap" class="glass-card mt-20 hidden">
+          <div class="stage-head">
+            <span class="field-label m-0">Schedule Trace</span>
+            <span id="agent-step-badge" class="badge badge-neutral">0 / 5 slots</span>
+          </div>
+          <pre id="agent-log-body" class="code-pre"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/rag.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
